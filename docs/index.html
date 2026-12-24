@@ -1030,6 +1030,13 @@
           <label for="modalNeeds">Brief Description of Needs *</label>
           <textarea id="modalNeeds" rows="3" required placeholder="Describe your request..."></textarea>
         </div>
+
+        <!-- Honeypot field: hidden from humans, filled by spam bots -->
+        <div style="display:none;" aria-hidden="true">
+          <label for="modalCompanyCode">Leave this field blank</label>
+          <input type="text" id="modalCompanyCode" name="companyCode" tabindex="-1" autocomplete="off">
+        </div>
+
         <button type="submit" id="submitBtn" class="btn" style="width: 100%; justify-content: center; margin-top: 10px;">
           <span>Submit Consultation Request</span>
         </button>
@@ -1107,17 +1114,37 @@
     // Direct API Submission to Power Automate Endpoint
     async function handleFormSubmit(e) {
       e.preventDefault();
+
+      // Honeypot check: silently stop bots that auto-fill hidden fields
+      const honeypot = document.getElementById("modalCompanyCode")?.value || "";
+      if (honeypot.trim() !== "") {
+        closeConsultationModal();
+        document.getElementById("consultationForm").reset();
+        return;
+      }
+
+      // Trim & validate all required fields before sending
+      const fullName = document.getElementById("modalFullName").value.trim();
+      const email = document.getElementById("modalEmail").value.trim();
+      const phone = document.getElementById("modalPhone").value.trim();
+      const website = document.getElementById("modalWebsite").value.trim();
+      const needs = document.getElementById("modalNeeds").value.trim();
+
+      if (!fullName || !email || !phone || !website || !needs) {
+        alert("Please fill in all required fields before submitting.");
+        return;
+      }
       
       const submitBtn = document.getElementById("submitBtn");
       submitBtn.disabled = true;
       submitBtn.querySelector("span").innerText = "Submitting...";
 
       const payload = {
-        fullName: document.getElementById("modalFullName").value,
-        email: document.getElementById("modalEmail").value,
-        phone: document.getElementById("modalPhone").value,
-        website: document.getElementById("modalWebsite").value,
-        needs: document.getElementById("modalNeeds").value
+        fullName,
+        email,
+        phone,
+        website,
+        needs
       };
 
       try {
